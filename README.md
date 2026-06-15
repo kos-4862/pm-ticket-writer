@@ -125,10 +125,80 @@ See [`examples/`](examples/) for fully filled tickets:
 - [`example-story.md`](examples/example-story.md) — product filter feature
 - [`example-bug-report.md`](examples/example-bug-report.md) — login bug after password reset
 
+## Tools
+
+The `tools/` directory contains Python utilities that extend the workflow:
+
+### `tools/jira_wrapper.py` — Jira REST API Client
+
+Push tickets to Jira, search issues, update descriptions, add comments, transition statuses. Converts markdown to Atlassian Document Format (ADF) automatically.
+
+```bash
+# Setup
+export JIRA_INSTANCE_URL=https://yourcompany.atlassian.net
+export JIRA_USER_EMAIL=your@email.com
+export JIRA_API_KEY=your_api_token    # Generate at id.atlassian.net/manage-profile/security
+
+# Push a ticket to Jira
+python tools/jira_wrapper.py create PROD "Add product filter by status" \
+  --type Story \
+  --description-file examples/example-story.md \
+  --priority High
+
+# Other commands
+python tools/jira_wrapper.py my-issues              # your open tickets
+python tools/jira_wrapper.py get PROD-123           # single issue
+python tools/jira_wrapper.py search "project = PROD AND status = 'In Progress'"
+python tools/jira_wrapper.py transition PROD-123 "In Progress"
+python tools/jira_wrapper.py comment PROD-123 "Ready for review"
+```
+
+No third-party dependencies — uses Python stdlib only.
+
+### `tools/jira_processor.py` — Issue Formatter
+
+Formats raw Jira issue JSON into a human-readable status view. Groups by status, shows due dates, highlights overdue items, displays subtask hierarchy.
+
+```bash
+# Pipe jira_wrapper output through processor for readable output
+python tools/jira_wrapper.py my-issues | python tools/jira_processor.py
+
+# Or pipe any Jira JSON
+echo '{"issues": [...]}' | python tools/jira_processor.py
+```
+
+Output example:
+```
+📋 Jira — My Tasks
+
+4 tickets | 1 in progress | 2 to do | 1 in review
+
+🟡 In Progress (1)
+  • PROD-42 [H] Add product filter by status
+
+🔵 To Do (2)
+  • PROD-45 [M] Update email templates
+  • PROD-47 [L] Fix pagination on mobile
+    ├─ PROD-48 [M] Frontend pagination component
+    └─ PROD-49 [L] Mobile breakpoint styles
+
+📊 1 due this week
+```
+
+### `/push-to-jira` command
+
+After writing a ticket with the agent, push it directly:
+
+```
+/push-to-jira examples/example-story.md
+```
+
+---
+
 ## Stack
 
 Claude Code agent — works with Claude Sonnet or better.
-No dependencies. No API calls. Runs locally in Claude Code CLI or IDE extension.
+Python tools use stdlib only — no pip install required.
 
 ---
 
